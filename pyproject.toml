@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.18"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,14 +7,15 @@ name = "semcacher"
 dynamic = ["version"]
 description = "A semantic cache for LLM calls: reuse answers to questions that mean the same thing, and track hit rate and money saved."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.10"
-authors = [{ name = "Japanjot Singh" }]
+authors = [{ name = "Japanjot Singh", email = "sjapanjots@gmail.com" }]
+maintainers = [{ name = "Japanjot Singh", email = "sjapanjots@gmail.com" }]
 keywords = ["llm", "cache", "semantic-cache", "embeddings", "openai", "anthropic", "claude", "cost"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -48,6 +49,7 @@ dev = [
 
 [project.urls]
 Homepage = "https://github.com/sjapanjots/Semantic_Cache_LLM"
+Source = "https://github.com/sjapanjots/Semantic_Cache_LLM"
 Issues = "https://github.com/sjapanjots/Semantic_Cache_LLM/issues"
 Changelog = "https://github.com/sjapanjots/Semantic_Cache_LLM/blob/main/CHANGELOG.md"
 
