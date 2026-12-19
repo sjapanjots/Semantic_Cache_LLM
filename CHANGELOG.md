@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-19
+
+### Fixed
+- PyPI metadata: the license is now the SPDX expression `Apache-2.0` instead of the
+  full license text, the author and maintainer now include an email, and a `Source`
+  link was added, so package indexes and stats sites show the author and license.
+
 ## [0.4.0] - 2026-11-18
 
 ### Added
