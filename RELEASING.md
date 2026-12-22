@@ -13,7 +13,7 @@ stored anywhere: PyPI trusts this repository's release workflow directly.
    |---|---|
    | PyPI project name | `semcacher` |
    | Owner | `sjapanjots` |
-   | Repository name | `Semantic_Cache_LLM` |
+   | Repository name | `Semcacher` |
    | Workflow name | `release.yml` |
    | Environment name | `pypi` |
 

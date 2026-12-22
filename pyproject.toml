@@ -48,10 +48,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/sjapanjots/Semantic_Cache_LLM"
-Source = "https://github.com/sjapanjots/Semantic_Cache_LLM"
-Issues = "https://github.com/sjapanjots/Semantic_Cache_LLM/issues"
-Changelog = "https://github.com/sjapanjots/Semantic_Cache_LLM/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/sjapanjots/Semcacher"
+Source = "https://github.com/sjapanjots/Semcacher"
+Issues = "https://github.com/sjapanjots/Semcacher/issues"
+Changelog = "https://github.com/sjapanjots/Semcacher/blob/main/CHANGELOG.md"
 
 [project.scripts]
 semcache = "semcache.cli:main"

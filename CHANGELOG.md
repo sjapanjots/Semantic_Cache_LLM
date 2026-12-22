@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- The GitHub repository was renamed to `sjapanjots/Semcacher`; all links updated.
+
+### Changed
 - New logo and icon: a cream script "semcacher" wordmark on a black background.
 
 ## [0.4.1] - 2026-12-19
