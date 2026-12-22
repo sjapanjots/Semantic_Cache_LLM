@@ -6,13 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-22
+
 ### Changed
 - The GitHub repository was renamed to `sjapanjots/Semcacher`; all links updated.
 
+## [0.4.1] - 2026-12-19
+
 ### Changed
 - New logo and icon: a cream script "semcacher" wordmark on a black background.
-
-## [0.4.1] - 2026-12-19
 
 ### Fixed
 - PyPI metadata: the license is now the SPDX expression `Apache-2.0` instead of the
