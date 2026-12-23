@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- README: a clearer example of near-identical questions with different answers, suggested
+  by Marco Andre Naves.
+
 ## [0.4.2] - 2026-12-22
 
 ### Changed
