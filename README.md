@@ -223,9 +223,14 @@ least a few dozen pairs drawn from real traffic.
 
 ### Double-checking borderline matches with a cheap LLM
 
-Some different questions look almost identical to an embedder: *"convert 10 miles to
-km"* vs *"convert 20 miles to km"*. A verifier asks a small model whether the saved
-answer really answers the new question before it is reused:
+Some different questions look almost identical to an embedder. *"Hotel in Rome for two"*
+and *"Hotel in Rome for two and a baby"* score 0.85 with the built-in embedder, so the
+default threshold (0.7) would reuse the wrong answer. (Example by
+[Marco Andre Naves](https://x.com/MarkinNaves), used with permission.)
+
+For cases like bookings, prices or quantities, use a stricter cutoff
+(`threshold=0.95` treats these two as different questions), or add a verifier. It asks a
+small model whether the saved answer really answers the new question before it is reused:
 
 ```python
 from anthropic import Anthropic

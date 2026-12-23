@@ -117,3 +117,14 @@ def test_clear_namespace_includes_wrapper_namespaces(cache):
     assert len(cache) == 1
     assert in_namespace("anthropic/1a2b::m", "anthropic")
     assert not in_namespace("anthropic-other::*", "anthropic")
+
+
+def test_readme_hotel_example_scores():
+    """The README quotes these numbers; keep them true."""
+    cache = SemanticCache()
+    cache.set("Hotel in Rome for two", "a double room")
+    asked = "Hotel in Rome for two and a baby"
+    hit = cache.lookup(asked)
+    assert hit is not None and round(hit.similarity, 2) == 0.85
+    assert cache.threshold == 0.7
+    assert cache.lookup(asked, threshold=0.95) is None
