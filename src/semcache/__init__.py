@@ -1,5 +1,6 @@
 """semcache: a semantic cache for LLM calls."""
 
+from .borderline import BorderlineLog, BorderlineMatch
 from .cache import CacheHit, LLMResult, SemanticCache
 from .embedders import (
     CallableEmbedder,
@@ -43,6 +44,8 @@ __all__ = [
     "SentenceTransformerEmbedder",
     "OpenAIEmbedder",
     "CallableEmbedder",
+    "BorderlineLog",
+    "BorderlineMatch",
     "calibrate",
     "load_pairs",
     "LabeledPair",
