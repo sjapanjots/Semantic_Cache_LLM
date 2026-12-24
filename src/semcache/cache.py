@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeVar
 
+from .borderline import BorderlineLog, BorderlineMatch
 from .embedders import Embedder, HashingEmbedder, exact_key
 from .index import IndexSpec
 from .pricing import PriceBook
@@ -85,6 +86,9 @@ class SemanticCache:
         verifier: optional ``verifier(prompt, entry, similarity) -> bool`` called on
             semantic (not exact) hits; returning False turns the hit into a miss. See
             :class:`semcache.verifier.LLMVerifier`.
+        borderline_log: optional :class:`BorderlineLog` that records semantic matches
+            close to the threshold, so you can tune it from real traffic. Off by
+            default, because it stores users' questions in a file.
     """
 
     def __init__(
@@ -102,6 +106,7 @@ class SemanticCache:
         max_entries: int | None = None,
         stats_flush_every: int = 20,
         verifier: Callable[[str, CacheEntry, float], bool] | None = None,
+        borderline_log: BorderlineLog | None = None,
     ) -> None:
         if store is not None and path is not None:
             raise ValueError("pass either store or path, not both")
@@ -134,6 +139,7 @@ class SemanticCache:
         self.max_entries = max_entries
         self.stats_flush_every = max(1, stats_flush_every)
         self.verifier = verifier
+        self.borderline_log = borderline_log
         saved = self.store.load_stats()
         self._stats = StatsTracker(CacheStats.from_dict(saved) if saved else None)
         self._ops_since_flush = 0
@@ -219,6 +225,7 @@ class SemanticCache:
         threshold = self.threshold_for(namespace) if threshold is None else threshold
 
         now = time.time()
+        nearest: tuple[CacheEntry, float] | None = None
         with self._lock:
             entry = self.store.find_exact(normalized, scope) if normalized else None
             if entry is not None and self._expired(entry, now):
@@ -231,19 +238,37 @@ class SemanticCache:
                 for _ in range(8):  # skip past expired neighbours, deleting them as we go
                     vector = self._embed_one(prompt) if vector is None else vector
                     results = self.store.search(vector, scope, k=1)
-                    if not results or results[0][1] < threshold:
+                    if not results:
                         break
                     candidate, score = results[0]
+                    if score < threshold:
+                        if not self._expired(candidate, now):
+                            nearest = candidate, score
+                        break
                     if self._expired(candidate, now):
                         self.store.delete(candidate.id)
                         continue
                     entry, similarity = candidate, score
+                    nearest = candidate, score
                     break
 
         # The verifier may call an LLM, so it runs without holding the lock.
         if entry is not None and not exact and self.verifier is not None:
             if not self.verifier(prompt, entry, similarity):
                 entry = None
+
+        if self.borderline_log is not None and nearest is not None:
+            self.borderline_log.record(
+                BorderlineMatch(
+                    prompt,
+                    nearest[0].prompt,
+                    nearest[1],
+                    threshold,
+                    served=entry is not None,
+                    namespace=namespace or self.namespace,
+                    model=model,
+                )
+            )
 
         with self._lock:
             if entry is None:

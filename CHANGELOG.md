@@ -11,6 +11,13 @@ All notable changes to this project are documented here. The format follows
   `SemanticCache(thresholds={"acme": 0.93})`. It also applies to the client wrappers.
   `cache.threshold_for(namespace)` shows which threshold applies. A `threshold` passed
   to a single call still wins. Suggested by [@ela_euk](https://x.com/ela_euk).
+- `BorderlineLog`: record matches that land close to the threshold, on both sides, in a
+  CSV file with `SemanticCache(borderline_log=BorderlineLog("borderline.csv"))`. Label
+  the rows and pass them to `calibrate` to tune the threshold from real traffic. Off by
+  default, because the file contains users' questions. Suggested by
+  [@ela_euk](https://x.com/ela_euk).
+- `load_pairs` reads these files, skips rows without a label, and takes `namespace=` to
+  tune one tenant.
 
 ## [0.4.2] - 2026-12-22
 

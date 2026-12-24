@@ -243,6 +243,37 @@ loosest threshold that is still right 99% of the time. `result.mistakes()` lists
 pairs it gets wrong. Use the same embedder you'll use in the cache, and aim for at
 least a few dozen pairs drawn from real traffic.
 
+### Tuning from real traffic
+
+The best pairs to label are the ones your users actually ask. A `BorderlineLog` records
+matches that land close to the threshold: just below it are savings you missed, just
+above it is where wrong answers come from.
+
+```python
+from semcache import BorderlineLog, SemanticCache, calibrate, load_pairs
+
+cache = SemanticCache(borderline_log=BorderlineLog("borderline.csv", margin=0.1))
+```
+
+After a while, open `borderline.csv` and write `yes` or `no` in the `same` column: should
+these two questions share an answer? Then calibrate on the rows you labelled:
+
+```python
+result = calibrate(cache.embedder, load_pairs("borderline.csv"))
+print(result.summary())
+
+# or for one tenant
+pairs = load_pairs("borderline.csv", namespace="acme-bookings")
+cache.thresholds["acme-bookings"] = calibrate(cache.embedder, pairs).threshold
+```
+
+- **The file contains your users' questions**, so logging is off unless you turn it on.
+  Store it as carefully as your other user data.
+- Each pair is logged once, and logging stops at `max_rows` (10,000 by default). Rows you
+  haven't labelled are ignored.
+- These are the hardest pairs, so the precision in the summary is lower than what your
+  users see overall.
+
 ### Double-checking borderline matches with a cheap LLM
 
 Some different questions look almost identical to an embedder. *"Hotel in Rome for two"*

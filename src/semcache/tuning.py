@@ -36,6 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .borderline import unescape_cell
 from .embedders import Embedder, exact_key
 
 __all__ = ["LabeledPair", "ThresholdPoint", "CalibrationResult", "calibrate", "load_pairs"]
@@ -254,20 +255,45 @@ def calibrate(
     )
 
 
-def load_pairs(path: str | Path) -> list[LabeledPair]:
+def load_pairs(path: str | Path, *, namespace: str | None = None) -> list[LabeledPair]:
     """Read labelled pairs from a CSV file with columns ``a,b,same``.
 
     ``same`` accepts 1/0, true/false, yes/no or same/different. A header row is
     optional.
+
+    Also reads a :class:`~semcache.BorderlineLog` file, skipping the rows you haven't
+    labelled yet. ``namespace`` keeps only that namespace's rows, to calibrate one
+    tenant; it includes requests made through a client wrapper.
     """
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        rows = [row for row in csv.reader(fh) if any(c.strip() for c in row)]
+    header = [c.strip().lower() for c in rows[0]] if rows else []
+    if len(header) > 3 and {"a", "b", "same", "namespace"} <= set(header):
+        return _borderline_pairs(rows[1:], header, namespace)
+    if namespace is not None:
+        raise ValueError(f"{path} has no namespace column")
+
     pairs = []
-    with open(path, newline="", encoding="utf-8") as fh:
-        for row in csv.reader(fh):
-            if not row or all(not c.strip() for c in row):
-                continue
-            if len(row) != 3:
-                raise ValueError(f"expected 3 columns (a,b,same), got {len(row)}: {row}")
-            if not pairs and [c.strip().lower() for c in row] == ["a", "b", "same"]:
-                continue
-            pairs.append(LabeledPair(row[0], row[1], _truthy(row[2])))
+    for row in rows:
+        if len(row) != 3:
+            raise ValueError(f"expected 3 columns (a,b,same), got {len(row)}: {row}")
+        if not pairs and [c.strip().lower() for c in row] == ["a", "b", "same"]:
+            continue
+        pairs.append(LabeledPair(row[0], row[1], _truthy(row[2])))
+    return pairs
+
+
+def _borderline_pairs(
+    rows: list[list[str]], header: list[str], namespace: str | None
+) -> list[LabeledPair]:
+    pairs = []
+    for row in rows:
+        cell = dict(zip(header, row, strict=False))
+        if not cell.get("same", "").strip():
+            continue  # not labelled yet; a blank must not count as "different"
+        name = unescape_cell(cell.get("namespace", ""))
+        if namespace is not None and name != namespace and not name.startswith(f"{namespace}/"):
+            continue
+        a, b = unescape_cell(cell["a"]), unescape_cell(cell["b"])
+        pairs.append(LabeledPair(a, b, _truthy(cell["same"])))
     return pairs
