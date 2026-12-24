@@ -18,7 +18,7 @@ from .stats import CacheStats, ModelStats
 from .store import BaseStore, CacheEntry, InMemoryStore
 from .tuning import CalibrationResult, LabeledPair, calibrate, load_pairs
 
-__version__ = "0.4.2"
+__version__ = "0.5.0"
 
 __all__ = [
     "SemanticCache",

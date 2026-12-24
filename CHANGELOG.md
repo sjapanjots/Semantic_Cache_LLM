@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 ### Added
 - A separate similarity threshold for each namespace, such as one per tenant:
   `SemanticCache(thresholds={"acme": 0.93})`. It also applies to the client wrappers.
