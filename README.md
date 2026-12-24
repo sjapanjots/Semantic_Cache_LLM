@@ -188,6 +188,28 @@ a conservative default; tune it on your own traffic.
 Too many wrong answers? Raise the threshold. Too few hits? Lower it, or switch to a
 neural embedder. You can also override it per call: `cache.lookup(p, threshold=0.95)`.
 
+### A different threshold for each tenant
+
+One risky tenant shouldn't set the bar for everyone else. Give a namespace its own
+threshold with `thresholds`; every other namespace uses the default:
+
+```python
+from openai import OpenAI
+from semcache import SemanticCache
+from semcache.integrations import wrap_openai
+
+cache = SemanticCache(threshold=0.80, thresholds={"acme-bookings": 0.95})
+
+cache.lookup("Hotel in Rome for two", namespace="acme-bookings")   # needs 0.95
+cache.lookup("Hotel in Rome for two", namespace="other-tenant")    # needs 0.80
+
+client = wrap_openai(OpenAI(), cache, namespace="acme-bookings")   # needs 0.95 too
+```
+
+A `threshold` passed to a single call wins over both. To add or change a tenant while
+the app is running, set `cache.thresholds["new-tenant"] = 0.9`. To see which threshold
+applies, call `cache.threshold_for("acme-bookings")`.
+
 ### Calibrating the threshold from your own data
 
 Instead of guessing, label some prompt pairs as same or different meaning and let

@@ -70,6 +70,10 @@ class SemanticCache:
             ``"hnsw"`` for large caches, or a ``factory(dim)``. See :mod:`semcache.index`.
         threshold: minimum cosine similarity (0..1) for a semantic hit. Higher is stricter.
             Defaults to the embedder's ``recommended_threshold`` (0.85 if it has none).
+        thresholds: thresholds for particular namespaces, such as one per tenant:
+            ``{"acme": 0.93}``. Namespaces not listed use ``threshold``. Also applies to
+            requests made through a client wrapper with that namespace. The mapping is
+            copied to :attr:`thresholds`, which can be changed while the cache is in use.
         namespace: default namespace; entries in different namespaces never match.
         pricing: a :class:`PriceBook`, or a ``{"model": (input, output)}`` mapping of
             USD per million tokens merged over the bundled defaults.
@@ -91,6 +95,7 @@ class SemanticCache:
         path: str | Path | None = None,
         index: IndexSpec = None,
         threshold: float | None = None,
+        thresholds: Mapping[str, float] | None = None,
         namespace: str = "default",
         pricing: PriceBook | Mapping[str, Any] | None = None,
         ttl: float | None = None,
@@ -111,6 +116,10 @@ class SemanticCache:
             threshold = float(getattr(self.embedder, "recommended_threshold", 0.85))
         if not 0.0 < threshold <= 1.0:
             raise ValueError("threshold must be in (0, 1]")
+        thresholds = dict(thresholds or {})
+        for name, value in thresholds.items():
+            if not 0.0 < value <= 1.0:
+                raise ValueError(f"threshold for namespace {name!r} must be in (0, 1]")
         if store is None:
             store = (
                 SQLiteStore(path, index=index) if path is not None else InMemoryStore(index=index)
@@ -118,6 +127,7 @@ class SemanticCache:
         self.store: BaseStore = store
         self.store.bind_embedder(self.embedder.name)
         self.threshold = threshold
+        self.thresholds: dict[str, float] = thresholds
         self.namespace = namespace
         self.pricing = pricing if isinstance(pricing, PriceBook) else PriceBook(pricing)
         self.ttl = ttl
@@ -177,6 +187,21 @@ class SemanticCache:
 
     # -- public API --------------------------------------------------------------------
 
+    def threshold_for(self, namespace: str | None = None) -> float:
+        """The threshold a lookup in ``namespace`` uses when it does not pass its own.
+
+        The closest match in :attr:`thresholds` wins: ``"acme/1a2b"`` (the client
+        wrappers add such a hash) tries ``"acme/1a2b"``, then ``"acme"``, then falls
+        back to :attr:`threshold`.
+        """
+        name = namespace or self.namespace
+        while name:
+            value = self.thresholds.get(name)
+            if value is not None:
+                return value
+            name = name.rpartition("/")[0]
+        return self.threshold
+
     def lookup(
         self,
         prompt: str,
@@ -185,10 +210,13 @@ class SemanticCache:
         namespace: str | None = None,
         threshold: float | None = None,
     ) -> CacheHit | None:
-        """Find a cached answer for ``prompt``. Returns ``None`` on a miss."""
+        """Find a cached answer for ``prompt``. Returns ``None`` on a miss.
+
+        ``threshold`` overrides the namespace's threshold for this call only.
+        """
         scope = self._scope(namespace, model)
         normalized = exact_key(prompt)
-        threshold = self.threshold if threshold is None else threshold
+        threshold = self.threshold_for(namespace) if threshold is None else threshold
 
         now = time.time()
         with self._lock:

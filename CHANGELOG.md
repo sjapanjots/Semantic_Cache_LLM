@@ -6,14 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Changed
-- README: a clearer example of near-identical questions with different answers, suggested
-  by Marco Andre Naves.
+### Added
+- A separate similarity threshold for each namespace, such as one per tenant:
+  `SemanticCache(thresholds={"acme": 0.93})`. It also applies to the client wrappers.
+  `cache.threshold_for(namespace)` shows which threshold applies. A `threshold` passed
+  to a single call still wins. Suggested by [@ela_euk](https://x.com/ela_euk).
 
 ## [0.4.2] - 2026-12-22
 
 ### Changed
 - The GitHub repository was renamed to `sjapanjots/Semcacher`; all links updated.
+- README: a clearer example of near-identical questions with different answers, suggested
+  by Marco Andre Naves.
 
 ## [0.4.1] - 2026-12-19
 
