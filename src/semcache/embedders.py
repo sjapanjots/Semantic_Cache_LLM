@@ -123,9 +123,10 @@ class HashingEmbedder:
             raise ValueError("dim must be positive")
         self.dim = dim
         self.char_ngram = char_ngram
-        self.word_weight = word_weight
-        # v2: one-letter words and symbols count ("C" vs "R", "x > 5" vs "x < 5").
-        self.name = f"hashing-v2-{dim}-{char_ngram}"
+        self.word_weight = float(word_weight)
+        # v3 includes every vector-affecting option. v2 did not record word_weight,
+        # so retaining its identifier could silently accept incompatible old vectors.
+        self.name = f"hashing-v3-{dim}-{char_ngram}-ww{self.word_weight!r}"
         self.recommended_threshold = 0.7
 
     def _features(self, text: str) -> list[tuple[str, float]]:

@@ -225,7 +225,7 @@ cache = SemanticCache(threshold=result.threshold)
 ```
 
 ```text
-embedder   hashing-v2-1024-3
+embedder   hashing-v3-1024-3-ww2.0
 pairs      20 (10 same, 10 different)
 recommend  threshold=0.7087  (best F0.5)
 

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Include `extra_body` in wrapped-client request context hashes.
+- Validate effective similarity thresholds on every lookup.
+- Preserve existing cache entries when replacement writes fail.
+- Include `word_weight` in the hashing embedder identity (identity version v3).
+- Continue past any number of expired nearest neighbors without an arbitrary eight-entry limit.
+
+### Compatibility
+- Hashing embedder identity changed to v3 because v2 did not encode `word_weight`; persistent caches using the old identity must be rebuilt to avoid mixing incompatible vectors.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

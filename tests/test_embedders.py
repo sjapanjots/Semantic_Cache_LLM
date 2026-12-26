@@ -91,7 +91,7 @@ def test_rewordings_still_match(a, b):
 
 
 def test_hashing_embedder_name_is_versioned():
-    assert HashingEmbedder().name == "hashing-v2-1024-3"
+    assert HashingEmbedder().name == "hashing-v3-1024-3-ww2.0"
 
 
 def test_exact_key():
@@ -101,3 +101,14 @@ def test_exact_key():
     assert exact_key("What is 2+2?") != exact_key("What is 2-2?")
     assert exact_key("Is x > 5") != exact_key("Is x < 5")
     assert exact_key("ｆｕｌｌ ｗｉｄｔｈ") == "full width"  # NFKC
+
+
+def test_hashing_embedder_identity_includes_word_weight():
+    default = HashingEmbedder()
+    same = HashingEmbedder(word_weight=2.0)
+    custom = HashingEmbedder(word_weight=1.5)
+
+    assert default.name == "hashing-v3-1024-3-ww2.0"
+    assert same.name == default.name
+    assert custom.name != default.name
+    assert custom.name == HashingEmbedder(word_weight=1.5).name

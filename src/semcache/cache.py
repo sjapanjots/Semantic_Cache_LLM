@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import functools
 import inspect
+import math
 import threading
 import time
 from collections import OrderedDict
@@ -91,6 +92,19 @@ class SemanticCache:
             default, because it stores users' questions in a file.
     """
 
+    @staticmethod
+    def _validate_threshold(value: float, *, label: str = "threshold") -> float:
+        """Return a validated finite similarity threshold in the open/closed unit interval."""
+        if isinstance(value, bool):
+            raise ValueError(f"{label} must be in (0, 1]")
+        try:
+            numeric = float(value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"{label} must be in (0, 1]") from exc
+        if not math.isfinite(numeric) or not 0.0 < numeric <= 1.0:
+            raise ValueError(f"{label} must be in (0, 1]")
+        return numeric
+
     def __init__(
         self,
         embedder: Embedder | None = None,
@@ -119,12 +133,11 @@ class SemanticCache:
         self.embedder: Embedder = embedder or HashingEmbedder()
         if threshold is None:
             threshold = float(getattr(self.embedder, "recommended_threshold", 0.85))
-        if not 0.0 < threshold <= 1.0:
-            raise ValueError("threshold must be in (0, 1]")
-        thresholds = dict(thresholds or {})
-        for name, value in thresholds.items():
-            if not 0.0 < value <= 1.0:
-                raise ValueError(f"threshold for namespace {name!r} must be in (0, 1]")
+        threshold = self._validate_threshold(threshold)
+        thresholds = {
+            name: self._validate_threshold(value, label=f"threshold for namespace {name!r}")
+            for name, value in dict(thresholds or {}).items()
+        }
         if store is None:
             store = (
                 SQLiteStore(path, index=index) if path is not None else InMemoryStore(index=index)
@@ -202,11 +215,12 @@ class SemanticCache:
         """
         name = namespace or self.namespace
         while name:
-            value = self.thresholds.get(name)
-            if value is not None:
-                return value
+            if name in self.thresholds:
+                return self._validate_threshold(
+                    self.thresholds[name], label=f"threshold for namespace {name!r}"
+                )
             name = name.rpartition("/")[0]
-        return self.threshold
+        return self._validate_threshold(self.threshold)
 
     def lookup(
         self,
@@ -222,7 +236,9 @@ class SemanticCache:
         """
         scope = self._scope(namespace, model)
         normalized = exact_key(prompt)
-        threshold = self.threshold_for(namespace) if threshold is None else threshold
+        threshold = self._validate_threshold(
+            self.threshold_for(namespace) if threshold is None else threshold
+        )
 
         now = time.time()
         nearest: tuple[CacheEntry, float] | None = None
@@ -235,7 +251,7 @@ class SemanticCache:
             if entry is None:
                 exact = False
                 vector = None
-                for _ in range(8):  # skip past expired neighbours, deleting them as we go
+                while True:
                     vector = self._embed_one(prompt) if vector is None else vector
                     results = self.store.search(vector, scope, k=1)
                     if not results:
@@ -246,8 +262,11 @@ class SemanticCache:
                             nearest = candidate, score
                         break
                     if self._expired(candidate, now):
-                        self.store.delete(candidate.id)
-                        continue
+                        # Continue only when deletion made progress. A custom backend that
+                        # cannot delete this row must not leave lookup spinning forever.
+                        if self.store.delete(candidate.id):
+                            continue
+                        break
                     entry, similarity = candidate, score
                     nearest = candidate, score
                     break
@@ -323,9 +342,11 @@ class SemanticCache:
         )
         with self._lock:
             existing = self.store.find_exact(normalized, scope) if normalized else None
+            # Persist the replacement before removing the current value. If serialization
+            # or the backend write fails, the existing answer remains available.
+            self.store.add(entry)
             if existing is not None:
                 self.store.delete(existing.id)
-            self.store.add(entry)
             self._stats.record_write(model, self.entry_cost(entry))
             self._evict()
             self._after_op()

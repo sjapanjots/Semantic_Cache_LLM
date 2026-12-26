@@ -124,3 +124,24 @@ def test_full_cache_is_not_rescanned_on_every_write():
     assert len(cache) <= 100
     assert CountingStore.scans <= 25  # one scan per ~10 writes, not one per write
     assert cache.get("question number 299 about topic 2093") == 299  # newest kept
+
+
+def test_failed_replacement_preserves_existing_sqlite_entry(tmp_path):
+    db = tmp_path / "cache.db"
+    with SemanticCache(path=db) as cache:
+        cache.set("same prompt", "previous valid response")
+
+        with pytest.raises(TypeError, match="JSON"):
+            cache.set("same prompt", object())
+
+        assert cache.get("same prompt") == "previous valid response"
+        assert len(cache) == 1
+
+
+def test_custom_hashing_weight_is_a_distinct_persistent_embedder(tmp_path):
+    db = tmp_path / "custom-weight.db"
+    with SemanticCache(path=db, embedder=HashingEmbedder(word_weight=2.0)) as cache:
+        cache.set("a prompt", "a response")
+
+    with pytest.raises(EmbedderMismatchError):
+        SemanticCache(path=db, embedder=HashingEmbedder(word_weight=1.5))
