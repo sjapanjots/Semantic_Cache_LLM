@@ -61,7 +61,6 @@ _IGNORED_PARAMS = frozenset(
         "timeout",
         "extra_headers",
         "extra_query",
-        "extra_body",
         "user",
         "metadata",
         "store",

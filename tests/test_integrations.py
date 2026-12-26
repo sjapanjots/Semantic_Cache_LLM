@@ -217,3 +217,18 @@ def test_async_wrapper_does_not_block_event_loop(cache):
         return seen
 
     assert asyncio.run(run()) > 0
+
+
+def test_extra_body_changes_request_context(cache):
+    raw, create = fake_openai()
+    client = wrap_openai(raw, cache)
+    messages = [user("What is the capital of France?")]
+
+    for extra_body in (
+        {"reasoning_effort": "low"},
+        {"reasoning_effort": "high"},
+        {"reasoning_effort": "low"},
+    ):
+        client.chat.completions.create(model="gpt-test", messages=messages, extra_body=extra_body)
+
+    assert len(create.calls) == 2

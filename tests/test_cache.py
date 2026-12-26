@@ -128,3 +128,50 @@ def test_readme_hotel_example_scores():
     assert hit is not None and round(hit.similarity, 2) == 0.85
     assert cache.threshold == 0.7
     assert cache.lookup(asked, threshold=0.95) is None
+
+
+@pytest.mark.parametrize(
+    "bad_threshold",
+    [0, -0.1, 1.01, float("nan"), float("inf"), float("-inf"), True],
+)
+def test_lookup_rejects_invalid_threshold_overrides(cache, bad_threshold):
+    with pytest.raises(ValueError, match="threshold"):
+        cache.lookup("a prompt", threshold=bad_threshold)
+
+
+@pytest.mark.parametrize("bad_threshold", [0, -0.1, 1.01, float("nan"), float("inf"), None])
+def test_lookup_revalidates_mutated_namespace_thresholds(cache, bad_threshold):
+    cache.thresholds["tenant"] = bad_threshold
+    with pytest.raises(ValueError, match="tenant"):
+        cache.lookup("a prompt", namespace="tenant")
+
+
+def test_lookup_revalidates_mutated_default_threshold(cache):
+    cache.threshold = float("nan")
+    with pytest.raises(ValueError, match="threshold"):
+        cache.lookup("a prompt", namespace="unconfigured-tenant")
+
+
+class FirstEntrySearchStore(InMemoryStore):
+    """Return entries in insertion order to exercise expired-neighbor skipping."""
+
+    def search(self, vector, scope, k=1):
+        entries = list(self.entries(scope))
+        return [(entries[0], 1.0)] if entries else []
+
+
+def test_lookup_skips_more_than_eight_expired_neighbors(monkeypatch):
+    store = FirstEntrySearchStore()
+    cache = SemanticCache(store=store, ttl=10)
+    expired = [cache.set(f"expired prompt {i}", f"expired {i}") for i in range(9)]
+    valid = cache.set("the valid cached prompt", "valid response")
+    for entry in expired:
+        entry.created_at = 0.0
+    valid.created_at = 95.0
+    monkeypatch.setattr("semcache.cache.time.time", lambda: 100.0)
+
+    hit = cache.lookup("a different query")
+
+    assert hit is not None
+    assert hit.response == "valid response"
+    assert len(cache) == 1
